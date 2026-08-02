@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+build/
+*.spec
+.env
+.idea/
+.vscode/
+*.log
+models/*.zip
+models/vosk-model-*/
+# 本地分辨率/采样点，勿提交
+config.json
