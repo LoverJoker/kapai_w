@@ -115,8 +115,8 @@ class CardController:
                 self.state.message = "未启用"
                 self._emit()
                 return
-            if not self.cfg.probe_points:
-                self.state.message = "请先 Ctrl+Alt+R 点选采样像素"
+            if len(self.cfg.probe_points) < 2:
+                self.state.message = "请先点选 2 个采样像素 Ctrl+Alt+R"
                 self.state.last_error = "no_probe"
                 self._emit()
                 return
@@ -303,9 +303,9 @@ class CardController:
             return
 
         points = self.cfg.probe_points
-        if not points:
+        if len(points) < 2:
             with self._lock:
-                self.state.message = "请 Ctrl+Alt+R 点选采样像素"
+                self.state.message = "请 Ctrl+Alt+R 点选 2 个采样像素"
             self._emit()
             return
 

@@ -8,30 +8,52 @@ from .config import HotkeyConfig
 
 ActionMap = dict[str, Callable[[], None]]
 
+# 热键字段 → actions 名（与 Application 注册保持一致）
+_HOTKEY_ACTIONS: tuple[tuple[str, str], ...] = (
+    ("toggle", "toggle"),
+    ("yellow", "yellow"),
+    ("red", "red"),
+    ("blue", "blue"),
+    ("select_region", "select_region"),
+    ("toggle_mode", "toggle_mode"),
+    ("cancel", "cancel"),
+    ("test_key", "test_key"),
+    ("voice_ptt", "voice_ptt"),
+    ("toggle_ui", "toggle_ui"),
+)
+
 
 def _normalize(key_name: str) -> str:
     return key_name.strip().lower().replace(" ", "")
 
 
 class HotkeyService:
+    """只注册 config 里已填写的热键；空字符串跳过。"""
+
     def __init__(self, hotkeys: HotkeyConfig, actions: ActionMap) -> None:
         self._hotkeys = hotkeys
         self._actions = actions
         self._listener: keyboard.GlobalHotKeys | None = None
+        self.bound: dict[str, str] = {}  # action -> combo 原文
 
     def start(self) -> None:
-        mapping = {
-            self._combo(self._hotkeys.toggle): self._actions["toggle"],
-            self._combo(self._hotkeys.yellow): self._actions["yellow"],
-            self._combo(self._hotkeys.red): self._actions["red"],
-            self._combo(self._hotkeys.blue): self._actions["blue"],
-            self._combo(self._hotkeys.select_region): self._actions["select_region"],
-            self._combo(self._hotkeys.toggle_mode): self._actions["toggle_mode"],
-            self._combo(self._hotkeys.cancel): self._actions["cancel"],
-            self._combo(self._hotkeys.test_key): self._actions["test_key"],
-        }
-        if "voice_ptt" in self._actions and getattr(self._hotkeys, "voice_ptt", None):
-            mapping[self._combo(self._hotkeys.voice_ptt)] = self._actions["voice_ptt"]
+        mapping: dict[str, Callable[[], None]] = {}
+        self.bound = {}
+        for field_name, action in _HOTKEY_ACTIONS:
+            raw = getattr(self._hotkeys, field_name, "") or ""
+            raw = str(raw).strip()
+            if not raw:
+                continue
+            if action not in self._actions:
+                continue
+            combo = self._combo(raw)
+            if not combo or combo in mapping:
+                continue
+            mapping[combo] = self._actions[action]
+            self.bound[action] = raw
+
+        if not mapping:
+            return
         self._listener = keyboard.GlobalHotKeys(mapping)
         self._listener.start()
 
@@ -42,7 +64,7 @@ class HotkeyService:
 
     @staticmethod
     def _combo(name: str) -> str:
-        """把 f2 / ctrl+shift+y 转成 pynput GlobalHotKeys 格式。"""
+        """把 f1 / ctrl+shift+y 转成 pynput GlobalHotKeys 格式。"""
         parts = [_normalize(p) for p in name.split("+") if p.strip()]
         out: list[str] = []
         for p in parts:

@@ -29,6 +29,7 @@ class OverlayApp(ctk.CTk):
         self._latest: RuntimeState | None = None
         self._drag: tuple[int, int] | None = None
         self._voice_status = "语音关"
+        self._ui_hidden = False
 
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("dark-blue")
@@ -136,10 +137,23 @@ class OverlayApp(ctk.CTk):
     def sync_mode_seg(self, mode: str) -> None:
         pass
 
+    def toggle_ui(self) -> None:
+        """完全隐藏/显示浮层（后台热键与选牌继续工作）。"""
+        self._ui_hidden = not self._ui_hidden
+        if self._ui_hidden:
+            self.withdraw()
+        else:
+            self.deiconify()
+            self.attributes("-topmost", True)
+            self.after(30, self._apply_noactivate)
+
     def update_state(self, state: RuntimeState) -> None:
         self._latest = state
 
     def _flush_ui(self) -> None:
+        if self._ui_hidden:
+            self.after(200, self._flush_ui)
+            return
         state = self._latest
         if state is not None:
             mode = "自动" if state.mode == "auto" else "辅助"

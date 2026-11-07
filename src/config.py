@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -28,16 +28,20 @@ class OverlayConfig:
 
 @dataclass
 class HotkeyConfig:
-    # 默认避开 LoL 常用 F1–F12（视角/计分板等）
-    toggle: str = "ctrl+alt+e"
-    yellow: str = "ctrl+alt+1"
-    red: str = "ctrl+alt+2"
-    blue: str = "ctrl+alt+3"
-    select_region: str = "ctrl+alt+r"
-    toggle_mode: str = "ctrl+alt+m"
-    cancel: str = "ctrl+alt+x"
-    test_key: str = "ctrl+alt+q"
-    voice_ptt: str = "ctrl+alt+v"  # 开关持续听音
+    """热键均可在 config.json 自定义；默认全空，不注册。
+    示例：yellow=f1 / red=f2 / blue=f3；支持 ctrl+alt+1 这类组合。
+    """
+
+    toggle: str = ""
+    yellow: str = ""
+    red: str = ""
+    blue: str = ""
+    select_region: str = ""
+    toggle_mode: str = ""
+    cancel: str = ""
+    test_key: str = ""
+    voice_ptt: str = ""
+    toggle_ui: str = ""
 
 
 @dataclass
@@ -111,7 +115,7 @@ class AppConfig:
     card_cycle_ms: int = 1000  # 每张牌停留约 1s（时序锁牌）
     shuffle_start_delay_ms: int = 120  # 开洗后到首张牌
     lock_lead_ms: int = 20  # 时序微调
-    voice_enabled: bool = True
+    voice_enabled: bool = False  # 默认关语音，优先快捷键
     voice_engine: str = "vosk"  # vosk=离线 | google=在线
     voice_mode: str = "toggle"  # toggle=热键开关听音 | ptt=按一次录一段 | continuous=启动即听
     voice_record_seconds: float = 1.8
@@ -139,15 +143,18 @@ class AppConfig:
             for p in raw_points
             if isinstance(p, dict) and "x" in p and "y" in p
         ]
-        # 旧区域迁移：用中心点当唯一采样点
-        if not probe_points and region is not None:
-            probe_points = [
-                ProbePoint(
-                    x=region.left + region.width // 2,
-                    y=region.top + region.height // 2,
-                )
-            ]
-        hotkeys = HotkeyConfig(**data.get("hotkeys", {}))
+        # 必须明确点选满 2 个；不再用旧 region 自动顶替
+        if len(probe_points) < 2:
+            probe_points = []
+        hk_raw = data.get("hotkeys") or {}
+        hk_names = {f.name for f in fields(HotkeyConfig)}
+        hotkeys = HotkeyConfig(
+            **{
+                k: ("" if v is None else str(v).strip())
+                for k, v in hk_raw.items()
+                if k in hk_names
+            }
+        )
         overlay = OverlayConfig(**data.get("overlay", {}))
 
         raw_binds = data.get("voice_binds")
@@ -182,7 +189,7 @@ class AppConfig:
             card_cycle_ms=int(data.get("card_cycle_ms", 1000)),
             shuffle_start_delay_ms=int(data.get("shuffle_start_delay_ms", 120)),
             lock_lead_ms=int(data.get("lock_lead_ms", 20)),
-            voice_enabled=bool(data.get("voice_enabled", True)),
+            voice_enabled=bool(data.get("voice_enabled", False)),
             voice_engine=str(data.get("voice_engine", "vosk")),
             voice_mode=str(data.get("voice_mode", "toggle")),
             voice_record_seconds=float(data.get("voice_record_seconds", 1.8)),

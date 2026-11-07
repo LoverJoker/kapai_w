@@ -29,16 +29,16 @@ class Application:
             "cancel": self.controller.cancel,
             "test_key": self._test_key_delayed,
             "voice_ptt": self._voice_ptt,
+            "toggle_ui": self._toggle_ui,
             "voice_binds_changed": self._on_voice_binds_changed,
             "quit": self.shutdown,
         }
         self.overlay = OverlayApp(self.cfg, callbacks)
 
-        if self.cfg.probe_points:
-            n = len(self.cfg.probe_points)
-            self.controller.state.message = f"已加载 {n} 个采样点，可直接选牌"
+        if len(self.cfg.probe_points) >= 2:
+            self.controller.state.message = "已加载 2 个采样点，可直接选牌"
         else:
-            self.controller.state.message = "请点选 2 个采样像素 Ctrl+Alt+R"
+            self.controller.state.message = "请点选 2 个采样像素"
 
         if self.cfg.key_backend == "interception":
             try:
@@ -69,24 +69,38 @@ class Application:
                 "cancel": self.controller.cancel,
                 "test_key": self._test_key_delayed,
                 "voice_ptt": self._voice_ptt,
+                "toggle_ui": self._toggle_ui,
             },
         )
         self.hotkeys.start()
+        if self.hotkeys.bound:
+            cards = "/".join(
+                f"{k[0].upper()}={self.hotkeys.bound[k]}"
+                for k in ("yellow", "red", "blue")
+                if k in self.hotkeys.bound
+            )
+            if cards:
+                self.controller.state.message = (
+                    f"{self.controller.state.message} · 热键 {cards}"
+                )
 
-        self.voice = VoiceListener(
-            on_hit=self._on_voice_hit,
-            binds=self.cfg.voice_binds,
-            enabled=self.cfg.voice_enabled,
-            mode=self.cfg.voice_mode,
-            engine=self.cfg.voice_engine,
-            record_seconds=self.cfg.voice_record_seconds,
-            model_path=self.cfg.voice_model_path,
-            on_status=self._on_voice_status,
-        )
-        self.voice.start()
+        if self.cfg.voice_enabled:
+            self.voice = VoiceListener(
+                on_hit=self._on_voice_hit,
+                binds=self.cfg.voice_binds,
+                enabled=True,
+                mode=self.cfg.voice_mode,
+                engine=self.cfg.voice_engine,
+                record_seconds=self.cfg.voice_record_seconds,
+                model_path=self.cfg.voice_model_path,
+                on_status=self._on_voice_status,
+            )
+            self.voice.start()
+        else:
+            self.voice = None
 
-        # 无采样点时启动后自动进入点选
-        if not self.cfg.probe_points:
+        # 未点满 2 个采样点时，启动后自动进入点选
+        if len(self.cfg.probe_points) < 2:
             self.overlay.after(300, self._select_points)
 
         self.overlay.mainloop()
@@ -113,6 +127,10 @@ class Application:
     def _voice_ptt(self) -> None:
         if self.voice:
             self.voice.toggle_listening()
+
+    def _toggle_ui(self) -> None:
+        if self.overlay and not self._closing:
+            self.overlay.after(0, self.overlay.toggle_ui)
 
     def _test_key_delayed(self) -> None:
         if self.overlay is None:

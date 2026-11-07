@@ -4,15 +4,16 @@
   "region": null,
   "probe_points": [],
   "hotkeys": {
-    "toggle": "ctrl+alt+e",
-    "yellow": "ctrl+alt+1",
-    "red": "ctrl+alt+2",
-    "blue": "ctrl+alt+3",
+    "toggle": "",
+    "yellow": "f1",
+    "red": "f2",
+    "blue": "f3",
     "select_region": "ctrl+alt+r",
-    "toggle_mode": "ctrl+alt+m",
+    "toggle_mode": "",
     "cancel": "ctrl+alt+x",
-    "test_key": "ctrl+alt+q",
-    "voice_ptt": "ctrl+alt+v"
+    "test_key": "",
+    "voice_ptt": "",
+    "toggle_ui": "ctrl+alt+h"
   },
   "skill_key": "w",
   "detect_fps": 30,
@@ -22,7 +23,7 @@
   "card_cycle_ms": 1000,
   "shuffle_start_delay_ms": 120,
   "lock_lead_ms": 20,
-  "voice_enabled": true,
+  "voice_enabled": false,
   "voice_engine": "vosk",
   "voice_mode": "toggle",
   "voice_record_seconds": 1.8,
@@ -31,38 +32,7 @@
   "serial_port": "",
   "serial_baud": 115200,
   "clear_chat_before_skill": false,
-  "voice_binds": [
-    {
-      "words": ["黄牌", "金牌", "金卡", "黄色", "黄"],
-      "key": null,
-      "action": "yellow"
-    },
-    {
-      "words": ["红牌", "红卡", "红色", "红"],
-      "key": null,
-      "action": "red"
-    },
-    {
-      "words": ["蓝牌", "蓝卡", "蓝色", "蓝"],
-      "key": null,
-      "action": "blue"
-    },
-    {
-      "words": ["金身", "金"],
-      "key": "1",
-      "action": null
-    },
-    {
-      "words": ["闪现", "闪"],
-      "key": "f",
-      "action": null
-    },
-    {
-      "words": ["点燃", "虚弱", "治疗", "净化", "惩戒"],
-      "key": "d",
-      "action": null
-    }
-  ],
+  "voice_binds": [],
   "game_window_keywords": ["League of Legends (TM) Client"],
   "overlay": {
     "x": 40,
